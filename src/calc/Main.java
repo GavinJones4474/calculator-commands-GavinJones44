@@ -1,6 +1,7 @@
 package calc;
 
 import java.util.Scanner;
+import java.util.Stack;
 
 /**
  * Interface to calculator, taking commands (see the following code) and converting them
@@ -9,7 +10,6 @@ import java.util.Scanner;
  * @author R. Hasker
  */
 public class Main {
-
     /**
      * Display user-visible status of calculator. Shows stored memory value if it
      * is not 0.
@@ -33,6 +33,8 @@ public class Main {
         Scanner in = new Scanner(System.in);
         in.useDelimiter("\\s*"); // treat whitespace as a word separator
         Calculator calculator = new Calculator();
+        Stack<CalculatorCommand> history = new Stack<>();
+        Stack<CalculatorCommand> redoStack = new Stack<>();
 
         boolean doContinue = true;
         while (doContinue && in.hasNext()) {
@@ -47,37 +49,33 @@ public class Main {
                             doContinue = false;
                             break;
                         case '+':
-                            System.out.println("Add");
-                            calculator.plus();
-                            show(calculator);
+                            execute(new PlusCommand(calculator), history, redoStack, calculator);
                             break;
                         case '-':
-                            System.out.println("Subtract");
-                            calculator.minus();
-                            show(calculator);
+                            execute(new MinusCommand(calculator), history, redoStack, calculator);
                             break;
                         case '*':
-                            System.out.println("Multiply");
-                            calculator.times();
-                            show(calculator);
+                            execute(new TimesCommand(calculator), history, redoStack, calculator);
                             break;
                         case ',':
                             calculator.enter();
                             show(calculator);
                             break;
                         case 's':
-                            System.out.println("Save");
-                            calculator.saveToMemory();
-                            show(calculator);
+                           execute(new SaveCommand(calculator), history, redoStack, calculator);
                             break;
                         case 'r':
-                            System.out.println("Recall");
-                            calculator.recallFromMemory();
-                            show(calculator);
+                            execute(new RecallCommand(calculator), history, redoStack, calculator);
                             break;
                         case 'c':
-                            System.out.println("Clear");
-                            calculator.clear();
+                            execute(new ClearCommand(calculator), history, redoStack, calculator);
+                            break;
+                        case 'u':
+                            undoLast(history, redoStack);
+                            show(calculator);
+                            break;
+                        case 'd':
+                            redoLast(history, redoStack);
                             show(calculator);
                             break;
                         default:
@@ -89,5 +87,41 @@ public class Main {
         }
         // end of loop over input
         System.out.println("Final result: " + calculator.result());
+    }
+
+    private static void execute(CalculatorCommand command,
+                                Stack<CalculatorCommand> history,
+                                Stack<CalculatorCommand> redoStack,
+                                Calculator calculator){
+        command.execute();
+        history.push(command);
+        redoStack.clear();
+
+        show(calculator);
+    }
+
+    private static void undoLast(Stack<CalculatorCommand> history,
+                                 Stack<CalculatorCommand> redoStack) {
+        if (!history.isEmpty()) {
+            CalculatorCommand lastCommand = history.pop();
+            lastCommand.unexecute();
+            redoStack.push(lastCommand);
+        } else {
+            System.out.println("Undo");
+            System.out.println("Nothing to undo");
+        }
+    }
+
+    private static void redoLast(Stack<CalculatorCommand> history,
+                                 Stack<CalculatorCommand> redoStack) {
+        if (!redoStack.isEmpty()) {
+            CalculatorCommand lastCommand = redoStack.pop();
+            lastCommand.execute();
+            history.push(lastCommand);
+            System.out.println("Redo");
+        } else {
+            System.out.println("Redo");
+            System.out.println("Nothing to redo");
+        }
     }
 }
